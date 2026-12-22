@@ -57,6 +57,11 @@ default display is the text interface for XBoard and other front ends).
   configure finds PDCurses as `-lcurses`, and an empty library stands in
   for `-ltermcap`. The `_WIN32` paths in `main.c` (the book beside the
   program, state in `%LOCALAPPDATA%\gnushogi`) were already there.
+- The macOS archives of v1.4.2+20141119-av.4 are v1.4.2+20141119-av.3's,
+  carried over unchanged (the workflow's `macos-carry` job; the `macos`
+  job is off): GitHub's Mac runners were oversubscribed and cancelled the
+  builds, and nothing the Mac build compiles changed in av.4 (the source
+  change is Windows only, the rest is the Windows build and docs).
 - `gnushogi/cursesdsp.c`, Windows only: Windows has no `SIGQUIT`, so
   Ctrl-Break (`SIGBREAK`) takes its place; and the poll for a key while
   the computer thinks asks curses (a non-blocking `getch()`, the key put
