@@ -50,8 +50,18 @@ default display is the text interface for XBoard and other front ends).
   links its curses test with), macOS (Intel and Apple silicon, system
   ncurses), on our tags (`*-av.*`), plus .deb, .rpm, .apk and Arch
   packages of the static Linux binary by nfpm (`asciiverse/nfpm.yaml`),
-  with the book in `/usr/share/gnushogi`. No Windows: the curses display
-  uses POSIX signals.
+  with the book in `/usr/share/gnushogi`, and Windows (x64 and ARM64,
+  since v1.4.2+20141119-av.4; `gnushogi-<target>.zip`): MSYS2 clang
+  against PDCurses 3.9 (`asciiverse/win-pdcurses.sh`, pinned by its
+  commit), which draws in the Windows console, linked statically;
+  configure finds PDCurses as `-lcurses`, and an empty library stands in
+  for `-ltermcap`. The `_WIN32` paths in `main.c` (the book beside the
+  program, state in `%LOCALAPPDATA%\gnushogi`) were already there.
+- `gnushogi/cursesdsp.c`, Windows only: Windows has no `SIGQUIT`, so
+  Ctrl-Break (`SIGBREAK`) takes its place; and the poll for a key while
+  the computer thinks asks curses (a non-blocking `getch()`, the key put
+  back with `ungetch()`) instead of `ioctl(FIONREAD)` on standard input,
+  which the Windows console does not have.
 - `asciiverse/record.sh` records the catalog preview,
   `asciiverse/gnushogi.cast`, while `asciiverse/drive.py` plays Black: a
   second GNU Shogi in its text interface on a pseudo terminal chooses

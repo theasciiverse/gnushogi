@@ -46,6 +46,11 @@
 #include <sys/file.h>
 #include <curses.h>
 
+#if defined(_WIN32) && !defined(SIGQUIT)
+/* Asciiverse: Windows has no SIGQUIT; Ctrl-Break (SIGBREAK) does its job */
+#define SIGQUIT SIGBREAK
+#endif
+
 #if HAVE_UNISTD_H
 #include <unistd.h>
 #endif
@@ -1204,7 +1209,24 @@ Curses_PollForInput(void)
     int  i;
     int  nchar;
 
+#ifdef _WIN32
+    /* Asciiverse: no FIONREAD on the Windows console; ask curses whether a
+     * key is waiting, and leave it there for the next read */
+    {
+        int c;
+
+        nodelay(stdscr, TRUE);
+        c = getch();
+        nodelay(stdscr, FALSE);
+        if (c != ERR)
+            ungetch(c);
+        nchar = (c != ERR);
+        i = 0;
+    }
+    if (0)
+#else
     if ((i = ioctl((int) 0, FIONREAD, &nchar)))
+#endif
     {
         perror("FIONREAD");
         fprintf(stderr,

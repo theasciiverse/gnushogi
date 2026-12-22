@@ -12,7 +12,8 @@
 # of the upstream commit built, then our packaging release. Linux builds
 # run in Alpine and link ncurses statically (its tinfo stands in for the
 # termcap library configure asks for); macOS links the system ncurses.
-# No Windows: the curses display uses POSIX signals.
+# Windows x64 and ARM64 (gnushogi-<target>.zip): MSYS2 clang against
+# PDCurses, linked statically.
 
 name: release
 
@@ -98,9 +99,49 @@ jobs:
           name: ${{ matrix.target }}
           path: dist/*
 
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-pc-windows-gnu, runner: windows-2025, sys: UCRT64, pkg: mingw-w64-ucrt-x86_64 }
+          - { target: aarch64-pc-windows-gnu, runner: windows-11-arm, sys: CLANGARM64, pkg: mingw-w64-clang-aarch64 }
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      # keep LF: patches and shell scripts break on CRLF
+      - run: git config --global core.autocrlf false
+        shell: pwsh
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: ${{ matrix.sys }}
+          update: false
+          install: git make patch zip autoconf automake ${{ matrix.pkg }}-clang 
+
+      - name: Build and package for av
+        env:
+          CC: clang
+          TARGET: ${{ matrix.target }}
+        run: |
+          sh asciiverse/package.sh "$TARGET"
+          for f in $(find stage -name '*.exe'); do echo "$f:"; objdump -p "$f" | sed -n 's/^[[:space:]]*DLL Name: /  /p'; done
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*
+
   release:
     # macOS is released when it builds; Linux must
-    needs: [linux, macos]
+    needs: [linux, macos, windows]
     if: ${{ always() && needs.linux.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
