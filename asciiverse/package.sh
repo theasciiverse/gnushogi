@@ -30,7 +30,10 @@ rm -rf out && mkdir out
 (
   cd out
   if [ -n "$pdc" ]; then
+    # book.c passes time() a null long pointer; clang refuses the type,
+    # and with a null pointer it is harmless
     ../configure --with-curses CPPFLAGS="-I$pdc -DPDC_WIDE -DPDC_FORCE_UTF8" \
+      CFLAGS="-O2 -Wno-error=incompatible-pointer-types" \
       LDFLAGS="-L$pdc -static -s"
     cppflags="-DAV_PATHS -I$pdc -DPDC_WIDE -DPDC_FORCE_UTF8"
   else
